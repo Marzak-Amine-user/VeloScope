@@ -24,7 +24,7 @@ def exercise(page, width):
     tab(0)
     capture("reseau")
     el("#search").fill("Karl Marx")
-    expect(el("#top")).to_contain_text("1 station")
+    expect(el("[data-id]")).to_have_count(2)
     el("[data-id]").first.click()
     expect(el(".compare")).to_contain_text("Boosting")
     el("#back").click()
