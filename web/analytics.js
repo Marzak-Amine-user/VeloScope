@@ -52,9 +52,7 @@ function renderScenarios() {
     $("radius").onchange({target: $("radius")});
   });
   document.querySelectorAll("[data-station]").forEach(b => b.onclick = () => {
-    tab = 0;
-    render();
-    detail(b.dataset.station);
+    location.hash = "reseau/" + b.dataset.station;
     $("grid").scrollIntoView();
   });
 }
@@ -136,4 +134,85 @@ function historyView() {
   };
   $("measure").onchange();
   $("note").textContent = "Heure de départ à Paris. Chaque case décrit les paires disponibles, pas forcément les mêmes stations. Les cases blanches sont des lacunes, pas des zéros. Les données agrégées ne permettent pas de suivre les déplacements individuels.";
+}
+
+// Keep the archive shareable without persisting user data.
+const routes = ["reseau", "transferts", "modele", "historique"];
+function navigate() {
+  const [name, code] = location.hash.slice(1).split("/");
+  tab = Math.max(0, routes.indexOf(name));
+  render();
+  if (tab === 0 && code && Object.hasOwn(index, code)) detail(code);
+}
+
+function citySummary() {
+  const groups = new Map();
+  for (const s of active) {
+    if (!groups.has(s.city)) groups.set(s.city, []);
+    groups.get(s.city).push(s);
+  }
+  const metrics = Array.from(groups, ([city, rows]) => ({
+    city, stations: rows.length, bikes: sum(rows,"b"), docks: sum(rows,"d"),
+    shortages: rows.filter(s => s.b <= 1).length,
+    alerts: rows.filter(s => s.risk >= threshold / 100).length,
+    meanRisk: Number((sum(rows,"risk") / rows.length).toFixed(5)),
+  }));
+  $("model").innerHTML = `<article class="pad full">
+    <div class="cityTitle"><div><h2>Comparer les communes</h2>
+      <p class="sub">Ensemble du réseau · stations exploitables · risque moyen par station à +1 h</p></div>
+      <label>Trier par <select id="sortCities"><option value="alerts">Nombre d’alertes</option>
+       <option value="meanRisk">Risque moyen</option><option value="shortages">0 ou 1 vélo</option>
+       <option value="stations">Stations</option></select></label>
+       <button id="exportCities">Exporter en CSV ↓</button></div>
+    <div class="cityList"><table><thead><tr><th>Commune</th><th>Stations</th><th>Vélos</th><th>Places libres</th>
+      <th>0 ou 1 vélo</th><th>Alertes</th><th>Risque moyen</th></tr></thead><tbody id="cities"></tbody></table></div>
+      <p class="sub">Cliquez sur une commune pour la localiser. Les moyennes des petites communes sont plus sensibles aux variations d’une seule station.</p></article>`;
+  $("sortCities").onchange = () => {
+    const key = $("sortCities").value;
+    metrics.sort((a,b) => b[key] - a[key] || a.city.localeCompare(b.city,"fr"));
+    $("cities").innerHTML = metrics.map((v,i) => `<tr>
+      <td><button data-city="${i}">${esc(v.city)}</button></td>
+      <td>${v.stations}</td><td>${fmt(v.bikes)}</td><td>${fmt(v.docks)}</td>
+      <td>${v.shortages}</td><td>${v.alerts}</td><td><span class="meter"><i style="width:${v.meanRisk * 100}%"></i></span>${rate(v.meanRisk,1)}</td></tr>`).join("");
+  };
+  $("cities").onclick = e => {
+    const b = e.target.closest("[data-city]");
+    if (!b) return;
+    $("city").value = metrics[+b.dataset.city].city;
+    $("search").value = "";
+    $("status").value = "all";
+    $("city").oninput();
+    $("stats").scrollIntoView();
+  };
+  $("exportCities").onclick = () => csv(metrics,"communes");
+  $("sortCities").onchange();
+}
+
+function fitVisible() {
+  if (!visible.length || !canvas.clientWidth) return;
+  const x = visible.map(s => s.lon), y = visible.map(s => s.lat);
+  const xMin = Math.min(...x), xMax = Math.max(...x);
+  const yMin = Math.min(...y), yMax = Math.max(...y);
+  cx = (xMin + xMax) / 2;
+  cy = (yMin + yMax) / 2;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const base = Math.min(w / 0.27, h / 0.224);
+  zoom = Math.min(12, 0.82 * w / ((xMax-xMin) * 0.658 * base), 0.82 * h / ((yMax-yMin)*base));
+  draw();
+}
+
+function uncertainty(r) {
+  const z = r.paired;
+  const signed = n => n.toFixed(6).replace(".", ",");
+  return `<article class="pad full">
+    <h2>Le gain est-il stable ?</h2>
+    <p>Écart de Brier entre boosting et arbre · <b>${signed(z.delta)}</b>.
+    Intervalle à 95 % par rééchantillonnage des stations · [${z.interval.map(signed).join(" à ")}].</p>
+    <p>${z.interval[0] <= 0 && z.interval[1] >= 0 ? "L’intervalle contient zéro. Ces mesures ne suffisent pas à établir un avantage durable." : "La comparaison reste limitée à deux jours."}</p>
+    <p class="sub">${fmt(z.draws)} tirages avec remise de ${fmt(z.stations)} stations.
+    Chaque station conserve ses relevés des deux jours. Cette méthode ne mesure pas l’incertitude liée aux saisons.</p>
+    <table><thead><tr><th>Test</th><th>Paires</th><th>Brier arbre</th><th>Brier boosting</th></tr></thead><tbody>
+    ${r.by_day.map(day => `<tr><td>${day.day} déc.</td><td>${fmt(day.n)}</td>
+      <td>${fmt4(day.tree.brier)}</td><td>${fmt4(day.boost.brier)}</td></tr>`).join("")}</tbody></table>
+  </article>`;
 }

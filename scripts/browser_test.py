@@ -13,6 +13,7 @@ def exercise(page, width):
 
     def tab(i):
         el(f'[data-tab="{i}"]').click()
+        expect(el(f'[data-tab="{i}"]')).to_have_attribute("aria-current", "page")
         expect(el("#error")).to_be_empty()
         assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
         assert not errors, errors
@@ -23,11 +24,19 @@ def exercise(page, width):
 
     tab(0)
     capture("reseau")
+    el("#sortCities").select_option("meanRisk")
+    el("[data-city]").first.click()
+    assert el("#city").input_value()
+    el("#city").select_option("")
     el("#search").fill("Karl Marx")
     expect(el("[data-id]")).to_have_count(2)
     el("[data-id]").first.click()
     expect(el(".compare")).to_contain_text("Boosting")
+    el(".detail a").click()
+    page.reload()
+    expect(el(".detail")).to_contain_text("Karl Marx")
     el("#back").click()
+    expect(el(".detail")).to_have_count(0)
     el("#search").fill("zzz-introuvable")
     expect(el("#export")).to_be_disabled()
     el("#search").fill("")

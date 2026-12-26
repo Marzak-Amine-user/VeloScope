@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from app.evaluation import challenger, diagnostics
+from app.evaluation import challenger, diagnostics, paired_brier
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
@@ -92,6 +92,7 @@ def fit():
 
     boost = staged(test)
     result["scores"]["boost"] = metrics(test.y, boost)
+    result["paired"] = paired_brier(test.id, test.y, pred, boost)
     result["diagnostics"] = {
         "tree": diagnostics(val, test, clf.predict_proba(val[FEATURES])[:, 1], pred),
         "boost": diagnostics(val, test, staged(val), boost),

@@ -281,7 +281,7 @@ function filter() {
   $("top").innerHTML =
     '<h2>' + (layer === "risk" ? "Risque de pénurie à +1 h" : "Disponibilité par station") + '</h2><span class="sub">' +
     fmt(visible.length) +
-    " stations affichées</span>";
+    (visible.length === 1 ? " station affichée</span>" : " stations affichées</span>");
   $("side").innerHTML =
     panel("Risque à une heure", "Probabilité estimée de tomber à 0 ou 1 vélo") +
     visible
@@ -345,11 +345,13 @@ function detail(id) {
         s.risk * 100 +
         '%"></div></div>') +
     alternatives(s) +
+    '<p><a href="#reseau/' + s.id + '">Lien vers la station</a></p>' +
     '<h3>Alternatives avec au moins 3 vélos</h3><span class="sub">Distance directe approximative · risque à droite</span></div>' +
     near
       .map(([t, d]) => row(t, Math.round(d) + " m · " + t.b + " vélos"))
       .join("");
   $("back").onclick = () => {
+    if (location.hash.startsWith("#reseau/")) location.hash = "reseau";
     reset();
     filter();
   };
@@ -417,6 +419,7 @@ function network() {
       count = 40;
       reset();
       filter();
+      if ($("city").value || $("search").value.trim()) fitVisible();
       $("side").scrollTop = 0;
     };
   $("export").onclick = () => csv(visible, "stations");
@@ -442,7 +445,7 @@ function network() {
   }
   setLegend();
   $("note").textContent =
-    "Indicateurs sur la sélection. Hors calcul sur le réseau complet. Hors calcul : " +
+    "Indicateurs sur la sélection. Stations exclues dans le réseau complet · " +
     ["Fermée", "Ancienne", "Anomalie"]
       .map(
         (k) =>
@@ -453,6 +456,7 @@ function network() {
     data.errors.length +
     ". Cliquez sur un point pour voir les alternatives. Seine schématique.";
   filter();
+  citySummary();
 }
 function transfers() {
   const p = currentPlan(),
@@ -559,7 +563,7 @@ function model() {
     Object.entries(r.scores)
       .map(
         ([k, v]) =>
-          "<tr><td>" +
+          (k === algorithm ? '<tr class="score-selected"><td>' : "<tr><td>") +
           { boost: "Boosting", stock: "Stock seul", tree: "Arbre", persistence: "Persistance" }[
             k
           ] +
@@ -599,6 +603,7 @@ function model() {
   $("cutoff").oninput = tradeoff;
   tradeoff();
   diagnostics();
+  $("model").insertAdjacentHTML("beforeend", uncertainty(r));
   $("note").textContent =
     "Échantillon de relevés distincts espacés de 55 à 65 minutes · Alexperiments / Vélib’ Métropole. Les résultats mesurent la prévision du stock publié, sans information sur les trajets individuels.";
 }
@@ -628,7 +633,7 @@ function render() {
     $("algorithm").onchange = () => {
       algorithm = $("algorithm").value;
       data.stations.forEach(s => { s.risk = s[algorithm]; });
-      if (tab === 0) filter();
+      if (tab === 0) { filter(); citySummary(); }
       else render();
     };
   }
@@ -639,8 +644,9 @@ function render() {
 document.querySelectorAll("nav button").forEach(
   (b) =>
     (b.onclick = () => {
-      tab = +b.dataset.tab;
-      render();
+      const destination = "#" + routes[+b.dataset.tab];
+      if (location.hash === destination) navigate();
+      else location.hash = destination;
     }),
 );
 async function load() {
@@ -669,7 +675,7 @@ async function load() {
         timeZone: "Europe/Paris",
       }) +
       " · Paris";
-    render();
+    navigate();
   } catch (e) {
     $("error").textContent = e.message;
     $("stamp").textContent = "Indisponible";
@@ -679,4 +685,5 @@ async function load() {
 }
 $("source").onchange = load;
 window.onresize = draw;
+window.onhashchange = () => { if (data) navigate(); };
 load();

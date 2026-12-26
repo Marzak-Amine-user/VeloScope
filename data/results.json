@@ -57,6 +57,15 @@
     "80": 0.0461648
   },
   "stages": 80,
+  "paired": {
+    "stations": 1502,
+    "draws": 2000,
+    "delta": -0.00012719,
+    "interval": [
+      -0.00032512,
+      6.977e-05
+    ]
+  },
   "diagnostics": {
     "tree": {
       "validation": {

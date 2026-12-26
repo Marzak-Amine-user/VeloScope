@@ -93,3 +93,34 @@ class Analytics(unittest.TestCase):
     def test_status(self):
         for station in self.data["stations"]:
             self.assertEqual(station["boost"] is None, station["risk"] is None)
+
+
+class Reliability(unittest.TestCase):
+    def test_paired_clusters(self):
+        from app.evaluation import paired_brier
+
+        y = np.array([0, 0, 1, 1])
+        result = paired_brier([1, 1, 2, 2], y, 1 - y, y, draws=100)
+        self.assertEqual(result["stations"], 2)
+        self.assertEqual(result["interval"], [-1., -1.])
+        self.assertEqual(result["delta"], -1.)
+
+    def test_archive_cache(self):
+        from app.api import archive_body
+
+        archive_body.cache_clear()
+        with TestClient(app) as client:
+            response = client.get("/api/network", headers={"Accept-Encoding": "gzip"})
+            self.assertEqual(response.headers["content-encoding"], "gzip")
+            self.assertIn("max-age", response.headers["cache-control"])
+            self.assertEqual(client.get("/api/network").json(), response.json())
+            self.assertEqual(archive_body.cache_info().hits, 1)
+
+    def test_live_not_cached(self):
+        from unittest.mock import patch
+
+        with TestClient(app) as client, patch("app.api.read", return_value={"mode": "live"}) as source:
+            for _ in range(2):
+                response = client.get("/api/network?live=true")
+                self.assertEqual(response.headers["cache-control"], "no-store")
+            self.assertEqual(source.call_count, 2)

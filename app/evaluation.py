@@ -60,3 +60,23 @@ def challenger(train, val, features):
 def diagnostics(val, test, pv, pt):
     return dict(validation=counts(val.y, pv), test=counts(test.y, pt),
                 calibration=reliability(test.y, pt))
+
+
+def paired_brier(stations, y, baseline, alternative, draws=2000):
+    """Resample station clusters, keeping paired errors and repeated hours together."""
+    _, group = np.unique(stations, return_inverse=True)
+    truth = np.asarray(y, dtype=float)
+    loss = (alternative - truth) ** 2 - (baseline - truth) ** 2
+    sizes = np.bincount(group)
+    totals = np.bincount(group, weights=loss)
+    rng = np.random.default_rng(42)
+    deltas = []
+    for _ in range(draws):
+        sample = rng.integers(len(sizes), size=len(sizes))
+        deltas.append(totals[sample].sum() / sizes[sample].sum())
+    return {
+        "stations": len(sizes),
+        "draws": draws,
+        "delta": round(float(loss.mean()), 8),
+        "interval": np.quantile(deltas, [0.025, 0.975]).round(8).tolist(),
+    }

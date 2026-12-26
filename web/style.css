@@ -490,3 +490,22 @@ summary { cursor:pointer; padding:12px 0; color:var(--teal); font-weight:600; }
   #stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .card { padding:11px; }
 }
+.cityTitle { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+.cityTitle div { margin-right:auto; }
+#model .cityTitle h2 { margin:0; }
+.cityList { max-height:330px; overflow:auto; margin:16px 0; }
+.cityList thead { position:sticky; top:0; background:#fff; }
+.cityList td,.cityList th { padding:9px; white-space:nowrap; }
+.cityList button { border:none; font-weight:600; color:var(--teal); padding:6px; }
+.cityList .meter { width:80px; display:inline-block; margin:0 12px 0 0; }
+#model tbody tr:last-child td { font-weight:normal; color:inherit; }
+#model .score-selected td { background:#e9f5ef; font-weight:700; color:var(--teal); }
+#model tr:not(.score-selected):last-child td { color:inherit; font-weight:normal; }
+#model .cityList table { min-width:750px; }
+#model table { font-variant-numeric:tabular-nums; }
+#tools button:focus-visible, .heat button:focus-visible { outline:3px solid #e49338; }
+@media (max-width:670px) {
+  .cityList th:first-child, .cityList td:first-child { position:sticky; left:0; background:white; }
+  .cityList thead { z-index:1; }
+  .cityList button { max-width:110px; white-space:normal; }
+}
