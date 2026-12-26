@@ -33,3 +33,18 @@ def boosted(b, d, e, time):
     x = features(b, d, e, time)
     logit = BOOST["base"] + sum(leaf(t, x) for t in BOOST["trees"])
     return 1 / (1 + exp(-logit))
+
+
+def explain(b, d, e, time):
+    """Trace one decision path in the reference tree, in input units."""
+    names = ("bikes", "docks", "electric", "hour", "weekend")
+    x = features(b, d, e, time)
+    steps = []
+    node = 0
+    while TREE[node][0] >= 0:
+        f, threshold, left, right, _ = TREE[node]
+        smaller = x[f] <= threshold
+        steps.append(dict(feature=names[f], value=x[f],
+                          operator="<=" if smaller else ">", threshold=threshold))
+        node = left if smaller else right
+    return dict(tree=TREE[node][-1], boost=boosted(b, d, e, time), path=steps)

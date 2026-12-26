@@ -124,3 +124,24 @@ class Reliability(unittest.TestCase):
                 response = client.get("/api/network?live=true")
                 self.assertEqual(response.headers["cache-control"], "no-store")
             self.assertEqual(source.call_count, 2)
+
+
+class Forecast(unittest.TestCase):
+    reading = dict(bikes=2, docks=14, electric=0, reported="2026-12-25T18:00:08Z")
+
+    def test_reference_station(self):
+        with TestClient(app) as client:
+            response = client.post("/api/forecast", json=self.reading)
+            self.assertEqual(response.status_code, 200)
+            result = response.json()
+            self.assertAlmostEqual(result["tree"], 0.27367, places=5)
+            self.assertAlmostEqual(result["boost"], 0.2094, places=5)
+            self.assertGreater(len(result["path"]), 0)
+            for step in result["path"]:
+                self.assertEqual(step["value"] <= step["threshold"], step["operator"] == "<=")
+
+    def test_invalid_readings(self):
+        with TestClient(app) as client:
+            for bad in [dict(electric=3), dict(bikes=-1), dict(bikes=True),
+                        dict(bikes=0, docks=0), dict(reported="2026-12-25T18:00:08")]:
+                self.assertEqual(client.post("/api/forecast", json=self.reading | bad).status_code, 422)

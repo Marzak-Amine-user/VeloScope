@@ -344,12 +344,13 @@ function detail(id) {
         '</b></div><div class="track"><div style="width:' +
         s.risk * 100 +
         '%"></div></div>') +
-    alternatives(s) +
+    alternatives(s) + (s.risk == null ? "" : '<div id="experiment"></div>') +
     '<p><a href="#reseau/' + s.id + '">Lien vers la station</a></p>' +
     '<h3>Alternatives avec au moins 3 vélos</h3><span class="sub">Distance directe approximative · risque à droite</span></div>' +
     near
       .map(([t, d]) => row(t, Math.round(d) + " m · " + t.b + " vélos"))
       .join("");
+  stationLab(s);
   $("back").onclick = () => {
     if (location.hash.startsWith("#reseau/")) location.hash = "reseau";
     reset();

@@ -4,10 +4,11 @@ import json
 from datetime import datetime, timezone
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
-from app.inference import predict, boosted
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment
+
+from app.inference import TREE, BOOST, predict, boosted
 
 REF = datetime.fromisoformat("2026-12-25T18:14:00+00:00")
 
@@ -167,5 +168,6 @@ def package(rows, now, mode):
             for b in (10, 25, 50)
         },
         plans={str(k): plan(*graph, k) for k in (500, 1000, 1500, 2000, 3000)},
+        models=dict(tree=TREE, boost=BOOST),
         metrics=json.loads(Path("data/results.json").read_text()),
     )

@@ -23,6 +23,12 @@ def exercise(page, width):
         page.screenshot(path=f"local/screens/{width}-{name}.png", full_page=True)
 
     tab(0)
+    # Match the portable JS evaluator to all archived Python predictions.
+    assert page.evaluate("""() => window.offline.stations.every(s => {
+        if (s.risk === null) return true;
+        const p = scoreReading(window.offline.models, stationFeatures(s));
+        return Math.abs(s.tree - p.tree) < 0.0000051 && Math.abs(s.boost - p.boost) < 0.0000051;
+    })""")
     capture("reseau")
     el("#sortCities").select_option("meanRisk")
     el("[data-city]").first.click()
@@ -32,6 +38,11 @@ def exercise(page, width):
     expect(el("[data-id]")).to_have_count(2)
     el("[data-id]").first.click()
     expect(el(".compare")).to_contain_text("Boosting")
+    el("#experiment summary").click()
+    el("#stock").fill("0")
+    expect(el("#stockValue")).to_have_text("0")
+    el("#restore").click()
+    expect(el("#simulated")).to_contain_text("Chemin de l’arbre")
     el(".detail a").click()
     page.reload()
     expect(el(".detail")).to_contain_text("Karl Marx")

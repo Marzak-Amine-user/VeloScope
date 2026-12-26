@@ -9,6 +9,9 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+from app.inference import explain
 
 from app.core import REF, candidates, clean, plan
 from app.store import connect, read
@@ -73,6 +76,30 @@ def simulate(
         metres=sum(m["m"] for m in result["moves"]),
         **result,
     )
+
+
+class Reading(BaseModel):
+    """Relevé d’une station ouverte. L’horodatage doit contenir le fuseau."""
+
+    model_config = ConfigDict(extra="forbid")
+    bikes: int = Field(ge=0, le=500, strict=True)
+    docks: int = Field(ge=0, le=500, strict=True)
+    electric: int = Field(ge=0, le=500, strict=True)
+    reported: AwareDatetime
+
+    @model_validator(mode="after")
+    def check_counts(self):
+        if self.electric > self.bikes:
+            raise ValueError("Le nombre de vélos électriques dépasse le stock")
+        if self.bikes + self.docks == 0:
+            raise ValueError("Le relevé ne comporte ni vélo ni place libre")
+        return self
+
+
+@app.post("/api/forecast")
+def forecast(reading: Reading):
+    """Risque à environ une heure et chemin suivi dans l’arbre de référence."""
+    return explain(reading.bikes, reading.docks, reading.electric, reading.reported)
 
 
 @app.get("/health")

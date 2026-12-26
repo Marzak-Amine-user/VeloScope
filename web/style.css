@@ -509,3 +509,8 @@ summary { cursor:pointer; padding:12px 0; color:var(--teal); font-weight:600; }
   .cityList thead { z-index:1; }
   .cityList button { max-width:110px; white-space:normal; }
 }
+#experiment label { display:grid; grid-template-columns:85px 1fr 30px; gap:4px; align-items:center; font-size:13px; }
+#experiment input { width:100%; min-width:0; accent-color:var(--teal); padding:0; }
+#experiment output { text-align:right; }
+#simulated { background:#f3f6f3; padding:10px; border-radius:8px; margin:10px 0; }
+#simulated p { margin:5px 0; }

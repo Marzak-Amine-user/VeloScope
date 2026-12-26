@@ -216,3 +216,64 @@ function uncertainty(r) {
       <td>${fmt4(day.tree.brier)}</td><td>${fmt4(day.boost.brier)}</td></tr>`).join("")}</tbody></table>
   </article>`;
 }
+
+function scoreReading(models, x) {
+  function traverse(nodes, trace) {
+    let i = 0;
+    while (nodes[i][0] >= 0) {
+      const [feature, cutoff, left, right] = nodes[i];
+      const lower = x[feature] <= cutoff;
+      if (trace) trace.push({feature, cutoff, lower});
+      i = lower ? left : right;
+    }
+    return nodes[i][4];
+  }
+  const path = [];
+  const logit = models.boost.trees.reduce((v,t) => v + traverse(t), models.boost.base);
+  return {tree: traverse(models.tree, path), boost: 1 / (1 + Math.exp(-logit)), path};
+}
+
+function stationFeatures(s) {
+  const local = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23", weekday: "short"
+  }).formatToParts(new Date(s.time));
+  const parts = Object.fromEntries(local.map(v => [v.type,v.value]));
+  return [s.b, s.d, s.e, +parts.hour, Number(["Sat","Sun"].includes(parts.weekday))];
+}
+
+function stationLab(s) {
+  if (s.risk == null) return;
+  const inputs = stationFeatures(s);
+  const total = s.b + s.d;
+  const labels = ["Vélos", "Places", "Électriques", "Heure", "Week-end"];
+  $("experiment").innerHTML = `<details><summary>Tester un autre stock</summary>
+    <p class="sub">Sur les ${total} emplacements utilisables à l’heure du relevé.</p>
+    <label>Vélos <input id="stock" type="range" min="0" max="${total}" value="${s.b}"> <output id="stockValue"></output></label>
+    <label>Électriques <input id="electric" type="range" min="0" max="${s.b}" value="${s.e}"> <output id="electValue"></output></label>
+    <div id="simulated" aria-live="polite"></div>
+    <button class="back" id="restore">Stock initial</button>
+    <p class="sub">Les scores décrivent des relevés comparables. Ils ne mesurent pas l’effet causal d’un transfert.</p>
+    </details>`;
+  function refresh() {
+    const b = +$("stock").value;
+    $("electric").max = b;
+    const e = +$("electric").value;
+    $("stockValue").textContent = b;
+    $("electValue").textContent = e;
+    const result = scoreReading(data.models, [b, total-b, e, inputs[3], inputs[4]]);
+    const steps = result.path.map(({feature,lower,cutoff}) =>
+      feature === 4 ? (lower ? "En semaine" : "Week-end") :
+      labels[feature] + (lower ? " ≤ " + Math.floor(cutoff) : " ≥ " + (Math.floor(cutoff)+1)));
+    $("simulated").innerHTML = `<p>${total-b} places libres · ${b-e} mécaniques</p>
+      <b>Arbre ${pct(result.tree)} · Boosting ${pct(result.boost)}</b>
+      <p class="sub">Chemin de l’arbre<br>${steps.join(" → ")}</p>`;
+  }
+  $("stock").oninput = $("electric").oninput = refresh;
+  $("restore").onclick = () => {
+    $("stock").value = s.b;
+    $("electric").max = s.b;
+    $("electric").value = s.e;
+    refresh();
+  };
+  refresh();
+}
