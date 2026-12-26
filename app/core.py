@@ -4,24 +4,13 @@ import json
 from datetime import datetime, timezone
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
-PARIS = ZoneInfo("Europe/Paris")
-TREE = json.loads(Path("data/tree.json").read_text())
+from app.inference import TREE, BOOST, predict, boosted
+
 REF = datetime.fromisoformat("2026-12-25T18:14:00+00:00")
-
-
-def predict(b, d, e, time):
-    local = time.astimezone(PARIS)
-    x = [b, d, e, local.hour, int(local.weekday() >= 5)]
-    i = 0
-    while TREE[i][0] >= 0:
-        feature, cutoff, left, right, _ = TREE[i]
-        i = left if x[feature] <= cutoff else right
-    return TREE[i][-1]
 
 
 def normalize(row, now):
@@ -76,6 +65,7 @@ def normalize(row, now):
         m=m,
         status=status,
         time=ts.astimezone(timezone.utc).isoformat(),
+        boost=round(boosted(b, d, e, ts), 5) if status == "Active" else None,
         risk=round(predict(b, d, e, ts), 5) if status == "Active" else None,
     )
 
@@ -105,12 +95,18 @@ def metres(a, b):
     return round(12742000 * asin(sqrt(h)))
 
 
-def match(distance, limit):
+def match(distance, limit, budget=None):
     """Maximise cardinality, then minimise total distance, using dummy columns."""
     n, m = distance.shape
-    penalty = (n + 1) * (limit + 1)
+    if budget is not None and budget < 0:
+        raise ValueError("Negative trip budget")
+    penalty = (n + 1) * (limit + 2)
     cost = np.full((n, m + n), penalty, dtype=np.int64)
-    cost[:, :m] = np.where(distance <= limit, distance, 2 * penalty)
+    cost[:, :m] = np.where(distance <= limit, distance + 1, 2 * penalty)
+    # Free dummy assignments consume n-budget rows before any positive cost.
+    # Paid dummies absorb infeasible demand. One costs more than all real trips.
+    if budget is not None and budget < n:
+        cost[:, m:m + n - budget] = 0
     i, j = linear_sum_assignment(cost)
     return [(int(a), int(b)) for a, b in zip(i, j) if b < m]
 
@@ -130,10 +126,12 @@ def candidates(stations):
     return demand, supply, dist
 
 
-def plan(demand, supply, dist, limit):
-    pairs = match(dist, limit)
+def plan(demand, supply, dist, limit, budget=None):
+    pairs = match(dist, limit, budget)
     greedy, used = [], set()
     for i in range(len(demand)):
+        if len(greedy) == budget:
+            break
         for j in np.argsort(dist[i]):
             if dist[i, j] > limit:
                 break
@@ -141,7 +139,11 @@ def plan(demand, supply, dist, limit):
                 used.add(j)
                 greedy.append(int(dist[i, j]))
                 break
+    served = {i for i, _ in pairs}
+    isolated = [s["id"] for i, s in enumerate(demand) if not (dist[i] <= limit).any()]
     return dict(
+        isolated=isolated,
+        unserved=[s["id"] for i, s in enumerate(demand) if i not in served],
         targets=len(demand),
         donors=len(supply),
         greedy=len(greedy),
@@ -161,6 +163,11 @@ def package(rows, now, mode):
         mode=mode,
         stations=stations,
         errors=errors,
+        budgets={
+            str(b): {str(k): plan(*graph, k, b) for k in (500, 1000, 1500, 2000, 3000)}
+            for b in (10, 25, 50)
+        },
         plans={str(k): plan(*graph, k) for k in (500, 1000, 1500, 2000, 3000)},
+        models=dict(tree=TREE, boost=BOOST),
         metrics=json.loads(Path("data/results.json").read_text()),
     )

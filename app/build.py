@@ -4,11 +4,14 @@ import json
 from pathlib import Path
 
 from app.store import read
+from app.report import save_report
 
 
 def build():
     html = Path("web/index.html").read_text(encoding="utf8")
-    data = json.dumps(read(), ensure_ascii=False, separators=(",", ":")).replace(
+    archive = read()
+    save_report(archive)
+    data = json.dumps(archive, ensure_ascii=False, separators=(",", ":")).replace(
         "<", "\\u003c"
     )
     html = html.replace(
@@ -26,6 +29,10 @@ def build():
     html = html.replace(
         '<script src="ui.js"></script>',
         "<script>" + Path("web/ui.js").read_text(encoding="utf8") + "</script>",
+    )
+    html = html.replace(
+        '<script src="analytics.js"></script>',
+        "<script>" + Path("web/analytics.js").read_text(encoding="utf8") + "</script>",
     )
     Path("VeloScope.html").write_text(html, encoding="utf8")
 

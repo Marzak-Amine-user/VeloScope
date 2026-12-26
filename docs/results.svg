@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="398" viewBox="0 0 1040 398">
+<title>Arbitrage entre couverture, distance et erreurs de prévision</title>
+<rect width="1040" height="398" rx="20" fill="#103638"/>
+<g font-family="Arial, sans-serif" fill="#fff">
+<path d="M518 30 V368" stroke="#416163"/>
+<text x="32" y="43" font-weight="700" font-size="24" fill="#ffffff">Stations desservies</text>
+<text x="32" y="72" font-weight="400" font-size="16" fill="#c5dcd5">25 déc. 2026 · sans plafond de trajets</text>
+<text x="32" y="111" font-weight="400" font-size="15" fill="#c5dcd5">Rayon</text>
+<text x="125" y="111" font-weight="400" font-size="15" fill="#87ecc0">Sur 107 cibles</text>
+<text x="394" y="111" font-weight="400" font-size="15" fill="#c5dcd5">Distance</text>
+<text x="32" y="149" font-weight="400" font-size="16" fill="#ffffff">0,5 km</text>
+<rect x="125" y="137" width="195.0" height="13" rx="4" fill="#365c58"/>
+<rect x="125" y="137" width="45.6" height="13" rx="4" fill="#87ecc0"/>
+<text x="334" y="149" font-weight="700" font-size="17" fill="#87ecc0">25</text>
+<text x="394" y="149" font-weight="400" font-size="16" fill="#ffffff">9,4 km</text>
+<text x="32" y="190" font-weight="400" font-size="16" fill="#ffffff">1 km</text>
+<rect x="125" y="178" width="195.0" height="13" rx="4" fill="#365c58"/>
+<rect x="125" y="178" width="107.5" height="13" rx="4" fill="#87ecc0"/>
+<text x="334" y="190" font-weight="700" font-size="17" fill="#87ecc0">59</text>
+<text x="394" y="190" font-weight="400" font-size="16" fill="#ffffff">35,5 km</text>
+<text x="32" y="231" font-weight="400" font-size="16" fill="#ffffff">1,5 km</text>
+<rect x="125" y="219" width="195.0" height="13" rx="4" fill="#365c58"/>
+<rect x="125" y="219" width="149.4" height="13" rx="4" fill="#87ecc0"/>
+<text x="334" y="231" font-weight="700" font-size="17" fill="#87ecc0">82</text>
+<text x="394" y="231" font-weight="400" font-size="16" fill="#ffffff">67,9 km</text>
+<text x="32" y="272" font-weight="400" font-size="16" fill="#ffffff">2 km</text>
+<rect x="125" y="260" width="195.0" height="13" rx="4" fill="#365c58"/>
+<rect x="125" y="260" width="176.8" height="13" rx="4" fill="#87ecc0"/>
+<text x="334" y="272" font-weight="700" font-size="17" fill="#87ecc0">97</text>
+<text x="394" y="272" font-weight="400" font-size="16" fill="#ffffff">98,6 km</text>
+<text x="32" y="313" font-weight="400" font-size="16" fill="#ffffff">3 km</text>
+<rect x="125" y="301" width="195.0" height="13" rx="4" fill="#365c58"/>
+<rect x="125" y="301" width="195.0" height="13" rx="4" fill="#87ecc0"/>
+<text x="334" y="313" font-weight="700" font-size="17" fill="#87ecc0">107</text>
+<text x="394" y="313" font-weight="400" font-size="16" fill="#ffffff">125,6 km</text>
+<text x="32" y="362" font-weight="400" font-size="15" fill="#c5dcd5">Somme des distances directes entre stations.</text>
+<text x="550" y="43" font-weight="700" font-size="24" fill="#ffffff">Quel seuil pour le boosting ?</text>
+<text x="550" y="72" font-weight="400" font-size="16" fill="#c5dcd5">23–24 déc. 2026 · 2 018 pénuries observées</text>
+<text x="550" y="111" font-weight="400" font-size="15" fill="#c5dcd5">Seuil</text>
+<text x="646" y="111" font-weight="400" font-size="15" fill="#ffba89">Pénuries manquées</text>
+<text x="842" y="111" font-weight="400" font-size="15" fill="#87ecc0">Fausses alertes</text>
+<text x="550" y="149" font-weight="400" font-size="16" fill="#ffffff">10 %</text>
+<rect x="646" y="137" width="2.6" height="13" rx="4" fill="#ffba89"/>
+<text x="764" y="149" font-weight="700" font-size="16" fill="#ffba89">71</text>
+<rect x="842" y="137" width="101.1" height="13" rx="4" fill="#87ecc0"/>
+<text x="960" y="149" font-weight="700" font-size="16" fill="#87ecc0">2756</text>
+<text x="550" y="190" font-weight="400" font-size="16" fill="#ffffff">20 %</text>
+<rect x="646" y="178" width="7.7" height="13" rx="4" fill="#ffba89"/>
+<text x="764" y="190" font-weight="700" font-size="16" fill="#ffba89">210</text>
+<rect x="842" y="178" width="58.6" height="13" rx="4" fill="#87ecc0"/>
+<text x="960" y="190" font-weight="700" font-size="16" fill="#87ecc0">1597</text>
+<text x="550" y="231" font-weight="400" font-size="16" fill="#ffffff">30 %</text>
+<rect x="646" y="219" width="13.5" height="13" rx="4" fill="#ffba89"/>
+<text x="764" y="231" font-weight="700" font-size="16" fill="#ffba89">368</text>
+<rect x="842" y="219" width="34.8" height="13" rx="4" fill="#87ecc0"/>
+<text x="960" y="231" font-weight="700" font-size="16" fill="#87ecc0">948</text>
+<text x="550" y="272" font-weight="400" font-size="16" fill="#ffffff">40 %</text>
+<rect x="646" y="260" width="18.8" height="13" rx="4" fill="#ffba89"/>
+<text x="764" y="272" font-weight="700" font-size="16" fill="#ffba89">514</text>
+<rect x="842" y="260" width="23.9" height="13" rx="4" fill="#87ecc0"/>
+<text x="960" y="272" font-weight="700" font-size="16" fill="#87ecc0">651</text>
+<text x="550" y="313" font-weight="400" font-size="16" fill="#ffffff">50 %</text>
+<rect x="646" y="301" width="26.2" height="13" rx="4" fill="#ffba89"/>
+<text x="764" y="313" font-weight="700" font-size="16" fill="#ffba89">714</text>
+<rect x="842" y="301" width="15.4" height="13" rx="4" fill="#87ecc0"/>
+<text x="960" y="313" font-weight="700" font-size="16" fill="#87ecc0">421</text>
+<text x="550" y="362" font-weight="400" font-size="15" fill="#c5dcd5">Même échelle pour les deux types d’erreur.</text>
+</g></svg>

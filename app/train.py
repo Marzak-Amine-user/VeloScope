@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 
 import pandas as pd
+
+from app.evaluation import challenger, diagnostics, paired_brier
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
@@ -79,13 +81,35 @@ def fit():
     for day in [23, 24]:
         mask = test.day == day
         result[str(day)] = metrics(test.y[mask], pred[mask])
-    result["thresholds"] = {}
-    for cutoff in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9):
-        positive = pred >= cutoff
-        true = int(test.y[positive].sum())
-        result["thresholds"][str(round(100 * cutoff))] = dict(
-            tp=true, fp=int(positive.sum()) - true, fn=int(test.y.sum()) - true
-        )
+    ensemble, stages, scores, exported = challenger(train, val, FEATURES)
+    result["boost_validation"] = scores
+    result["stages"] = stages
+
+    def staged(frame):
+        return next(p[:, 1] for n, p in enumerate(
+            ensemble.staged_predict_proba(frame[FEATURES]), 1
+        ) if n == stages)
+
+    boost = staged(test)
+    result["scores"]["boost"] = metrics(test.y, boost)
+    result["paired"] = paired_brier(test.id, test.y, pred, boost)
+    result["diagnostics"] = {
+        "tree": diagnostics(val, test, clf.predict_proba(val[FEATURES])[:, 1], pred),
+        "boost": diagnostics(val, test, staged(val), boost),
+    }
+    result["thresholds"] = result["diagnostics"]["tree"]["test"]
+    result["by_day"] = [
+        dict(day=day, n=int((test.day == day).sum()),
+             tree=result[str(day)], boost=metrics(test.y[test.day == day], boost[test.day == day]))
+        for day in [23, 24]
+    ]
+    # The two identifier systems do not match. Aggregate by hour, never join by name.
+    result["history"] = [
+        dict(day=int(day), hour=int(hour), n=len(group), events=int(group.y.sum()),
+             low=int((group.b <= 1).sum()))
+        for (day, hour), group in df.groupby(["day", "hour"])
+    ]
+    Path("data/boost.json").write_text(json.dumps(exported, separators=(",", ":")))
     t = clf.tree_
     nodes = [
         [int(f), float(c), int(l), int(r), float(p[0, 1] / p.sum())]
@@ -95,7 +119,7 @@ def fit():
     ]
     Path("data/tree.json").write_text(json.dumps(nodes))
     Path("data/results.json").write_text(json.dumps(result, indent=2))
-    print(result)
+    print(result["scores"], stages, scores)
 
 
 if __name__ == "__main__":
