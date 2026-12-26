@@ -1,0 +1,13 @@
+.venv/
+local/
+__pycache__/
+*.pyc
+.env
+.ruff_cache/
+*.db
+*.db-wal
+*.db-shm
+.env.*
+.DS_Store
+.vscode/
+.idea/
