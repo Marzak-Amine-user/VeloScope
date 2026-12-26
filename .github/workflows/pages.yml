@@ -26,6 +26,9 @@ jobs:
           cp VeloScope.html public/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: pages-${{ github.run_attempt }}
           path: public
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: pages-${{ github.run_attempt }}
