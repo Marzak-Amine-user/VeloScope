@@ -4,7 +4,7 @@
 
 À 19 h, la station Karl Marx à Villejuif affiche deux vélos. Quelle est la probabilité qu’il en reste au plus un dans une heure ? Sur le relevé du 25 décembre 2026, le modèle l’estime à **27 %**. La carte permet de comparer cette prévision aux stocks des stations voisines.
 
-[Télécharger la démo autonome](https://github.com/Marzak-Amine-user/VeloScope/raw/refs/heads/main/VeloScope.html) · [Dossier technique](docs/VeloScope.pdf) · [Méthode et installation](docs/guide.md) · [Données et licences](SOURCES.md)
+[Ouvrir la démo](https://marzak-amine-user.github.io/VeloScope/) · [Télécharger la démo autonome](https://github.com/Marzak-Amine-user/VeloScope/raw/refs/heads/main/VeloScope.html) · [Dossier technique](docs/VeloScope.pdf) · [Méthode et installation](docs/guide.md) · [Données et licences](SOURCES.md)
 
 ![Disponibilité des stations et estimation du risque à une heure](docs/reseau.png)
 
