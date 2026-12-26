@@ -132,7 +132,8 @@ def plan(demand, supply, dist, limit, budget=None):
     for i in range(len(demand)):
         if len(greedy) == budget:
             break
-        for j in np.argsort(dist[i]):
+        # Keep the archive order for equal distances on every CPU.
+        for j in np.argsort(dist[i], kind="stable"):
             if dist[i, j] > limit:
                 break
             if j not in used:

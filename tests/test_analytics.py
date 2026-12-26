@@ -145,3 +145,17 @@ class Forecast(unittest.TestCase):
             for bad in [dict(electric=3), dict(bikes=-1), dict(bikes=True),
                         dict(bikes=0, docks=0), dict(reported="2026-12-25T18:00:08")]:
                 self.assertEqual(client.post("/api/forecast", json=self.reading | bad).status_code, 422)
+
+
+class TieBreaking(unittest.TestCase):
+    def test_equal_distance_keeps_input_order(self):
+        from app.core import plan
+
+        donors = [{"id": str(j)} for j in range(64)]
+        targets = [{"id": "a"}, {"id": "b"}]
+        distances = np.full((2, 64), 1000)
+        distances[0, [7, 45]] = 10
+        distances[1, 7] = 15
+        result = plan(targets, donors, distances, 20)
+        self.assertEqual((result["greedy"], result["greedy_m"]), (1, 10))
+        self.assertEqual(len(result["moves"]), 2)
