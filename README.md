@@ -2,11 +2,14 @@
 
 **Prévision des pénuries de Vélib’ et simulation de transferts dans le Grand Paris.**
 
-À 19 h, la station Karl Marx à Villejuif affiche deux vélos. Quelle est la probabilité qu’il en reste au plus un dans une heure ? Sur le relevé du 25 décembre 2026, le modèle l’estime à **27 %**. La carte permet de comparer cette prévision aux stocks des stations voisines.
+[![Tests et publication](https://github.com/Marzak-Amine-user/VeloScope/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Marzak-Amine-user/VeloScope/actions/workflows/tests.yml)
+[**Explorer la carte**](https://marzak-amine-user.github.io/VeloScope/) · [Simuler les transferts](https://marzak-amine-user.github.io/VeloScope/#transferts) · [Comparer les modèles](https://marzak-amine-user.github.io/VeloScope/#modele) · [Historique](https://marzak-amine-user.github.io/VeloScope/#historique)
 
-[Ouvrir la démo](https://marzak-amine-user.github.io/VeloScope/) · [Télécharger la démo autonome](https://github.com/Marzak-Amine-user/VeloScope/raw/refs/heads/main/VeloScope.html) · [Dossier technique](docs/VeloScope.pdf) · [Méthode et installation](docs/guide.md) · [Données et licences](SOURCES.md)
+À 19 h, il reste deux vélos à la [station Karl Marx à Villejuif](https://marzak-amine-user.github.io/VeloScope/#reseau/48010). Quelle est la probabilité d’en trouver au plus un dans une heure ? Sur le relevé du 25 décembre 2026, l’arbre de décision l’estime à **27 %** et le gradient boosting à **21 %**. La fiche de la station montre comment ces deux estimations évoluent quand on fait varier le stock.
 
-![Disponibilité des stations et estimation du risque à une heure](docs/reseau.png)
+La démo publique fonctionne hors ligne avec une archive fixe de **1 526 stations**. La collecte de nouvelles données est disponible en local. [Télécharger le HTML autonome](https://github.com/Marzak-Amine-user/VeloScope/raw/refs/heads/main/VeloScope.html) · [Installation](docs/guide.md) · [API et méthode](docs/methods.md) · [Sources](SOURCES.md)
+
+![Couverture du plan selon le rayon et erreurs du boosting selon le seuil](docs/results.svg)
 
 ## Quel est l’intérêt d’une affectation globale ?
 
@@ -22,6 +25,8 @@ Sur l’instantané du 25 décembre à 19 h 14, 107 stations ont au plus un vél
 | 2 km | 90 | 97 | 291 |
 | 3 km | 104 | 107 | 321 |
 
+Avec un plafond de 25 trajets et un rayon de 1,5 km, le solveur retient 25 destinations pour **9,37 km** au total. Sans plafond, il en dessert 82 pour **67,85 km**. Sur les 25 stations restantes, 8 n’ont aucune donneuse à portée et 17 sont en concurrence pour les mêmes ressources. La démo recalcule la sélection affichée à partir de 20 plans préoptimisés.
+
 Les trajets ne tiennent pas compte de la circulation, des véhicules disponibles ni des temps de chargement. [Voir la carte des transferts](docs/plan.png).
 
 ## Que vaut la prévision à une heure ?
@@ -33,8 +38,11 @@ L’archive contient 24,2 millions de lignes, dont de nombreuses copies du même
 | Reconduire l’état actuel | 0,03840 | 0,541 | 72,5 % | 71,9 % |
 | Fréquence historique par stock | 0,02999 | 0,684 | 72,5 % | 71,9 % |
 | Arbre de décision | 0,02850 | 0,766 | 75,4 % | 64,0 % |
+| Gradient boosting | **0,02837** | **0,780** | 75,6 % | 64,6 % |
 
-L’arbre estime mieux les probabilités sur les 29 091 observations de test. Au seuil de 50 %, il laisse toutefois passer 727 pénuries sur 2 018. Abaisser le seuil à 30 % en détecte 363 de plus, au prix de 541 fausses alertes supplémentaires. Ces résultats portent sur deux jours proches de Noël. Une validation sur plusieurs saisons reste nécessaire.
+Le boosting obtient la meilleure précision moyenne sur les 29 091 observations de test. Son gain de Brier face à l’arbre est faible. L’intervalle à 95 % de la différence contient zéro, de −0,000325 à +0,000070, sur 2 000 rééchantillonnages par station. On conserve donc l’arbre pour les transferts.
+
+L’arbre permet de comprendre le compromis entre les deux types d’erreur. Au seuil de 50 %, il laisse toutefois passer 727 pénuries sur 2 018. Abaisser le seuil à 30 % en détecte 363 de plus, au prix de 541 fausses alertes supplémentaires. Ces résultats portent sur deux jours proches de Noël. Une validation sur plusieurs saisons reste nécessaire.
 
 ## Exécuter le projet
 
@@ -55,7 +63,9 @@ python -m app.build
 python -m unittest -v
 ```
 
-Le [test d’affectation](tests/test_assignment.py) confronte le solveur SciPy à une recherche exhaustive sur 100 petits problèmes. La [suite de régression](tests/test_pipeline.py) contrôle notamment les doublons SQL, les stations indisponibles et la fidélité du modèle exporté.
+La chaîne de validation reconstruit les modèles, le graphique et la démo, compare les fichiers générés, exécute les tests Python et construit l’image Docker. Chrome vérifie aussi les parcours sur ordinateur et mobile, notamment l’équivalence des prédictions Python et JavaScript sur toutes les stations exploitables. La publication sur GitHub Pages dépend de ces contrôles.
+
+Le [test d’affectation](tests/test_assignment.py) confronte le solveur SciPy à une recherche exhaustive sur 100 petits problèmes. [400 comparaisons supplémentaires](tests/test_analytics.py) couvrent les plafonds de trajets. La [suite de régression](tests/test_pipeline.py) contrôle notamment les doublons SQL, les stations indisponibles et la fidélité du modèle exporté.
 
 ---
 

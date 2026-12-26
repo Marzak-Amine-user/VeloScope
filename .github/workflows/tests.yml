@@ -1,5 +1,5 @@
 name: Reproducibility
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -7,6 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -16,7 +18,7 @@ jobs:
       - run: python -m app.train
       - run: python -m app.build
       - run: python -m unittest -v
-      - run: git diff --exit-code data/results.json data/tree.json data/boost.json VeloScope.html
+      - run: git diff --exit-code data/results.json data/tree.json data/boost.json docs/results.svg VeloScope.html
       - run: docker build -t veloscope .
   browser:
     runs-on: ubuntu-latest
@@ -35,3 +37,12 @@ jobs:
           name: dashboard-screenshots
           path: local/screens
           retention-days: 7
+
+  deploy:
+    needs: [verify, browser]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

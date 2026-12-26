@@ -36,7 +36,8 @@ Pour rendre les essais comparables, conserver le panel fourni et les dates de s�
 | app/store.py et schema.sql | conservation gzip des lots uniques, transactions SQLite WAL, clé station + relevé UTC, vue horaire brute |
 | app/archive.py | contrôle SHA-256, dédoublonnage par station et heure publiée, délai de collecte de 0 à 15 minutes, vérification des statuts |
 | app/train.py | paires espacées de 55 à 65 min dans la même journée UTC, apprentissage 14–20, validation 21–22, test 23–24 décembre 2026 |
-| app/core.py | contrôles du flux Paris Data, inférence JSON, affectation optimale avec colonnes fictives |
+| app/core.py | contrôles du flux Paris Data et affectation avec plafonds de trajets |
+| app/inference.py et app/evaluation.py | prédictions portables, calibration et incertitude par station |
 | app/api.py | GET /health, /api/network?live=false, /api/history/48010?limit=48 |
 | web/ et app/build.py | interface Canvas accessible par liste, export CSV et compilation HTML hors ligne |
 
@@ -50,6 +51,10 @@ Les donneuses doivent avoir au moins dix vélos, au moins 60 % de remplissage et
 
 ## Vérifications
 
-Le dossier PDF décrit la version initiale et ses 15 tests. La suite actuelle ajoute la comparaison du solveur à une recherche exhaustive. La matrice des distances est construite une seule fois pour les cinq rayons. Les sorties de référence restent identiques.
+La commande `python -m app.build` reconstruit le fichier autonome et le graphique du README. Redémarrer le serveur après un nouvel entraînement pour recharger les modèles et renouveler le cache de l’archive.
+
+Les tests navigateur utilisent Google Chrome et Playwright dans un environnement de développement. Installer Chrome puis exécuter `python -m pip install playwright==1.51.0` et `python scripts/browser_test.py`. Les captures sont enregistrées dans `local/screens`. Les contrôles portent sur deux largeurs, 375 et 1 440 pixels. Le fichier autonome sert de point d’entrée pour éviter toute dépendance à un serveur ou à un flux externe.
+
+Le [dossier PDF](VeloScope.pdf) et les captures [réseau](reseau.png) et [transferts](plan.png) documentent la première version. Pour la version courante, consulter le [protocole d’évaluation et la référence API](methods.md).
 
 [Sources et licences](../SOURCES.md) · [Retour à la présentation](../README.md)
