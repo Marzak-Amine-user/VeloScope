@@ -1,0 +1,17 @@
+services:
+  dashboard:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["history:/srv/local"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  collector:
+    build: .
+    command: ["python", "-m", "app.store", "--loop"]
+    volumes: ["history:/srv/local"]
+    profiles: ["live"]
+volumes:
+  history:

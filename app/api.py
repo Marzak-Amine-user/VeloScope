@@ -1,0 +1,40 @@
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
+
+from contextlib import closing
+
+from app.store import connect, read
+
+app = FastAPI(
+    title="VeloScope",
+    version="1.0",
+    description="Simulation de disponibilité et de transferts Vélib’",
+)
+
+
+@app.get("/api/network")
+def network(live: bool = False):
+    """Instantané archivé ou dernière collecte locale avec risques et scénarios."""
+    try:
+        return read(live)
+    except LookupError as err:
+        raise HTTPException(404, str(err)) from err
+
+
+@app.get("/api/history/{code}")
+def history(code: str, limit: int = Query(48, ge=1, le=500)):
+    """Historique horaire UTC des stocks bruts collectés localement."""
+    with closing(connect()) as db:
+        cursor = db.execute(
+            "SELECT * FROM hourly WHERE code=? ORDER BY hour_utc DESC LIMIT ?",
+            (code, limit),
+        )
+        return [dict(zip([c[0] for c in cursor.description], r)) for r in cursor]
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+app.mount("/", StaticFiles(directory="web", html=True), name="web")

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VeloScope · Grand Paris</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <strong
+          ><svg
+            width="40"
+            height="32"
+            viewBox="0 0 42 32"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+          >
+            <circle cx="10" cy="21" r="8" />
+            <circle cx="32" cy="21" r="8" />
+            <path
+              d="M10 21L17 9H27L20 21H10M20 21L15 5H10M32 21L26 3H32"
+            /></svg
+          >VeloScope</strong
+        >
+        <nav>
+          <button class="on" data-tab="0">Réseau</button
+          ><button data-tab="1">Transferts</button
+          ><button data-tab="2">Modèle</button>
+        </nav>
+        <select id="source" aria-label="Source">
+          <option value="archive">Archive du 25 déc.</option>
+          <option value="live">Collecte locale</option>
+        </select>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <small>GRAND PARIS &nbsp; / &nbsp; VÉLIB’ MÉTROPOLE</small>
+          <h1 id="title">État du réseau</h1>
+        </div>
+        <div id="stamp"></div>
+      </div>
+      <div id="error" role="alert"></div>
+      <section id="workspace" hidden>
+        <div id="stats"></div>
+        <div id="tools"></div>
+        <div id="grid">
+          <article>
+            <div id="top"></div>
+            <div id="geo">
+              <canvas
+                aria-label="Carte interactive des stations du Grand Paris"
+              ></canvas>
+              <div class="zoom">
+                <button id="plus" aria-label="Zoom avant">+</button
+                ><button id="minus" aria-label="Zoom arrière">−</button
+                ><button id="reset" aria-label="Recentrer">⌂</button>
+              </div>
+              <div id="tip" hidden></div>
+            </div>
+            <div id="legend"></div>
+          </article>
+          <article id="side"></article>
+        </div>
+        <div id="model"></div>
+        <p id="note"></p>
+      </section>
+      <footer>
+        Projet indépendant · Mohammed Amine Marzak &nbsp; / &nbsp; Données
+        <a
+          href="https://opendata.paris.fr/explore/dataset/velib-disponibilite-en-temps-reel/"
+          >Paris Data</a
+        >, Smovengo / SAVM ·
+        <a
+          href="https://huggingface.co/datasets/Alexperiments/velib-station-archive"
+          >Alexperiments</a
+        >
+        ·
+        <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> ·
+        Limites IGN 2018 / Grégoire David et Ville de Paris
+      </footer>
+    </main>
+    <script src="map.js"></script>
+    <script src="ui.js"></script>
+  </body>
+</html>
