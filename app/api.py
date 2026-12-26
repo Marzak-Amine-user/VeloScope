@@ -4,10 +4,14 @@ from fastapi.staticfiles import StaticFiles
 from contextlib import closing
 
 from app.store import connect, read
+from app.core import candidates, clean, plan, REF
+import json
+from pathlib import Path
+from functools import lru_cache
 
 app = FastAPI(
     title="VeloScope",
-    version="1.0",
+    version="2.0",
     description="Simulation de disponibilité et de transferts Vélib’",
 )
 
@@ -30,6 +34,22 @@ def history(code: str, limit: int = Query(48, ge=1, le=500)):
             (code, limit),
         )
         return [dict(zip([c[0] for c in cursor.description], r)) for r in cursor]
+
+
+@lru_cache(maxsize=1)
+def archive_graph():
+    stations, _ = clean(json.loads(Path("data/snapshot.json").read_bytes()), REF)
+    return candidates(stations)
+
+
+@app.get("/api/plan")
+def simulate(radius: int = Query(1500, ge=1, le=10000),
+             budget: int | None = Query(None, ge=0, le=500)):
+    """Optimiser les transferts de l’archive. Rayon en mètres, budget en trajets."""
+    graph = archive_graph()
+    result = plan(*graph, radius, budget)
+    return dict(radius=radius, budget=budget, time=REF.isoformat(),
+                metres=sum(m["m"] for m in result["moves"]), **result)
 
 
 @app.get("/health")

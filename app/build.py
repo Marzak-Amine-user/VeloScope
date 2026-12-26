@@ -27,6 +27,10 @@ def build():
         '<script src="ui.js"></script>',
         "<script>" + Path("web/ui.js").read_text(encoding="utf8") + "</script>",
     )
+    html = html.replace(
+        '<script src="analytics.js"></script>',
+        "<script>" + Path("web/analytics.js").read_text(encoding="utf8") + "</script>",
+    )
     Path("VeloScope.html").write_text(html, encoding="utf8")
 
 

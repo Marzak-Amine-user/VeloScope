@@ -1,0 +1,95 @@
+import unittest
+
+import numpy as np
+from fastapi.testclient import TestClient
+from sklearn.metrics import average_precision_score
+
+from app.api import app
+from app.core import match
+from app.evaluation import counts, reliability
+from app.inference import boosted
+from app.store import read
+from app.train import samples
+from tests.test_assignment import brute_force, objective
+
+
+class TripBudget(unittest.TestCase):
+    def test_exact_budget(self):
+        rng = np.random.default_rng(26)
+        for size in [(1, 4), (3, 3), (4, 2), (3, 4)]:
+            for radius in [0, 3, 7, 10]:
+                for _ in range(5):
+                    dist = rng.integers(0, 11, size=size)
+                    options = list(brute_force(dist, radius))
+                    for cap in range(5):
+                        solution = match(dist, radius, cap)
+                        self.assertEqual(
+                            objective(solution, dist),
+                            min(x for x in options if -x[0] <= cap),
+                        )
+
+    def test_negative_budget(self):
+        with self.assertRaises(ValueError):
+            match(np.zeros((2, 1)), 1, -1)
+
+    def test_custom_plan(self):
+        with TestClient(app) as client:
+            response = client.get("/api/plan?radius=1240&budget=12")
+            self.assertEqual(response.status_code, 200)
+            result = response.json()
+            self.assertEqual(len(result["moves"]), 12)
+            self.assertEqual(sum(m["m"] for m in result["moves"]), result["metres"])
+            self.assertTrue(all(m["m"] <= 1240 for m in result["moves"]))
+            self.assertEqual(client.get("/api/plan?budget=0").json()["moves"], [])
+
+    def test_limits(self):
+        with TestClient(app) as client:
+            for query in ["budget=-1", "budget=501", "radius=10001", "radius=0"]:
+                self.assertEqual(client.get("/api/plan?" + query).status_code, 422)
+
+
+class Analytics(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = read()
+        cls.r = cls.data["metrics"]
+
+    def test_exported_boosting(self):
+        frame = samples()
+        test = frame[frame.day >= 23]
+        p = np.array([boosted(r.b, r.d, r.e, r.reported) for r in test.itertuples()])
+        score = self.r["scores"]["boost"]
+        self.assertAlmostEqual(((p - test.y) ** 2).mean(), score["brier"], 6)
+        self.assertAlmostEqual(average_precision_score(test.y, p), score["ap"], 6)
+        self.assertEqual(counts(test.y, p), self.r["diagnostics"]["boost"]["test"])
+
+    def test_holdout_integrity(self):
+        for d in self.r["diagnostics"].values():
+            self.assertEqual(sum(x["n"] for x in d["calibration"]), self.r["sizes"][2])
+            for v in d["test"].values():
+                self.assertEqual(v["tp"] + v["fn"], self.r["events"])
+
+    def test_history(self):
+        rows = self.r["history"]
+        self.assertEqual(sum(x["n"] for x in rows), sum(self.r["sizes"]))
+        self.assertEqual(len(rows), len({(x["day"], x["hour"]) for x in rows}))
+        self.assertTrue(all(0 <= x["events"] <= x["n"] for x in rows))
+
+    def test_extreme_bins(self):
+        bins = reliability([0, 1, 1], np.array([0., .1, 1.]))
+        self.assertEqual([x["bin"] for x in bins], [0, 1, 9])
+
+    def test_plans(self):
+        for budget, plans in self.data["budgets"].items():
+            for radius, p in plans.items():
+                self.assertLessEqual(len(p["moves"]), int(budget))
+                self.assertEqual(len(p["moves"]), min(
+                    int(budget), len(self.data["plans"][radius]["moves"])
+                ))
+                self.assertEqual(len(p["unserved"]) + len(p["moves"]), p["targets"])
+                self.assertLessEqual(set(p["isolated"]), set(p["unserved"]))
+                self.assertTrue(all(m["m"] <= int(radius) for m in p["moves"]))
+
+    def test_status(self):
+        for station in self.data["stations"]:
+            self.assertEqual(station["boost"] is None, station["risk"] is None)

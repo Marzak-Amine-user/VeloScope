@@ -46,7 +46,7 @@ const card = (label, x, sub) =>
   '</b><span class="sub">' +
   sub +
   "</span></div>";
-const color = (s) =>
+const color = (s) => layer === "risk" ? riskColor(s) :
   s.risk === null
     ? "#909d9c"
     : s.b <= 1
@@ -63,7 +63,7 @@ function reset() {
   draw();
 }
 function draw() {
-  if (!data || tab === 2 || !canvas.clientWidth) return;
+  if (!data || tab >= 2 || !canvas.clientWidth) return;
   const w = canvas.clientWidth,
     h = canvas.clientHeight,
     ratio = window.devicePixelRatio || 1;
@@ -154,7 +154,7 @@ function draw() {
       dot(selected, 7, color(selected));
     }
   } else {
-    const lines = data.plans[radius].moves;
+    const lines = currentPlan().moves;
     for (const m of [...lines, ...(move ? [move] : [])]) {
       const a = index[m.src],
         b = index[m.dst];
@@ -230,7 +230,7 @@ canvas.onpointerup = (e) => {
   if (!tab) detail(s.id);
   else
     choose(
-      data.plans[radius].moves.findIndex((m) => [m.src, m.dst].includes(s.id)),
+      currentPlan().moves.findIndex((m) => [m.src, m.dst].includes(s.id)),
     );
 };
 function panel(title, sub) {
@@ -276,8 +276,10 @@ function filter() {
         }[k],
     )
     .sort((a, b) => (b.risk ?? -1) - (a.risk ?? -1) || a.b - b.b);
+  updateStats(visible);
+  $("export").disabled = !visible.length;
   $("top").innerHTML =
-    '<h2>Disponibilité par station</h2><span class="sub">' +
+    '<h2>' + (layer === "risk" ? "Risque de pénurie à +1 h" : "Disponibilité par station") + '</h2><span class="sub">' +
     fmt(visible.length) +
     " stations affichées</span>";
   $("side").innerHTML =
@@ -342,6 +344,7 @@ function detail(id) {
         '</b></div><div class="track"><div style="width:' +
         s.risk * 100 +
         '%"></div></div>') +
+    alternatives(s) +
     '<h3>Alternatives avec au moins 3 vélos</h3><span class="sub">Distance directe approximative · risque à droite</span></div>' +
     near
       .map(([t, d]) => row(t, Math.round(d) + " m · " + t.b + " vélos"))
@@ -358,7 +361,7 @@ $("side").onclick = (e) => {
   if (b) b.dataset.id ? detail(b.dataset.id) : choose(+b.dataset.move);
 };
 function choose(i) {
-  move = data.plans[radius].moves[i];
+  move = currentPlan().moves[i];
   if (!move) return;
   const a = index[move.src],
     b = index[move.dst];
@@ -376,7 +379,7 @@ function csv(rows, name) {
   if (!rows.length) return;
   const clean = (x) => {
     let v = String(x ?? "");
-    if (/^[=+@-]/.test(v)) v = "'" + v;
+    if (/^\s*[=+@-]/.test(v)) v = "'" + v;
     return '"' + v.replaceAll('"', '""') + '"';
   };
   const blob = new Blob(
@@ -402,34 +405,13 @@ function legend(list) {
     .join("");
 }
 function network() {
-  $("stats").innerHTML =
-    card(
-      "Stations exploitables",
-      fmt(active.length),
-      "sur " + fmt(data.stations.length) + " stations",
-    ) +
-    card(
-      "Vélos disponibles",
-      fmt(active.reduce((n, s) => n + s.b, 0)),
-      fmt(active.reduce((n, s) => n + s.e, 0)) + " électriques",
-    ) +
-    card(
-      "Stations vides",
-      active.filter((s) => !s.b).length,
-      "aucun vélo disponible",
-    ) +
-    card(
-      "Alertes à une heure",
-      active.filter((s) => s.risk >= threshold / 100).length,
-      "risque estimé ≥ " + threshold + " %",
-    );
   $("tools").innerHTML =
     '<input aria-label="Recherche" id="search" placeholder="Nom, commune ou code…"><select aria-label="Commune" id="city"><option value="">Toutes les communes</option>' +
     [...new Set(data.stations.map((s) => s.city))]
       .sort()
       .map((c) => "<option>" + esc(c) + "</option>")
       .join("") +
-    '</select><select id="status" aria-label="État"><option value="all">Tous les états</option><option value="low">0 ou 1 vélo</option><option value="high">Alertes à +1 h</option><option value="full">Aucune place</option><option value="skip">Hors calcul</option></select><button id="export">Exporter en CSV ↓</button>';
+    '</select><select id="status" aria-label="État"><option value="all">Tous les états</option><option value="low">0 ou 1 vélo</option><option value="high">Alertes à +1 h</option><option value="full">Aucune place</option><option value="skip">Hors calcul</option></select><select aria-label="Couleur des stations" id="layer"><option value="stock">Stock actuel</option><option value="risk">Risque à +1 h</option></select><button id="export">Exporter en CSV ↓</button>';
   for (const id of ["search", "city", "status"])
     $(id).oninput = () => {
       count = 40;
@@ -438,15 +420,29 @@ function network() {
       $("side").scrollTop = 0;
     };
   $("export").onclick = () => csv(visible, "stations");
-  legend([
+  $("layer").value = layer;
+  $("layer").onchange = () => {
+    layer = $("layer").value;
+    setLegend();
+    filter();
+  };
+  function setLegend() {
+    legend(layer === "risk" ? [
+      ["#097c71", "Moins de " + threshold / 2 + " %"],
+      ["#cc8013", "De " + threshold / 2 + " à moins de " + threshold + " %"],
+      ["#b53928", "Au moins " + threshold + " %"],
+      ["#909d9c", "Hors calcul"],
+    ] : [
     ["#188679", "5 vélos et plus"],
     ["#d18b17", "2 à 4"],
     ["#dc492b", "0 ou 1"],
     ["#6050ad", "Sans place"],
     ["#909d9c", "Hors calcul"],
   ]);
+  }
+  setLegend();
   $("note").textContent =
-    "Indicateurs sur tout le réseau. Hors calcul : " +
+    "Indicateurs sur la sélection. Hors calcul sur le réseau complet. Hors calcul : " +
     ["Fermée", "Ancienne", "Anomalie"]
       .map(
         (k) =>
@@ -459,7 +455,7 @@ function network() {
   filter();
 }
 function transfers() {
-  const p = data.plans[radius],
+  const p = currentPlan(),
     n = p.moves.length;
   $("stats").innerHTML =
     card("Stations desservies", n, "sur " + p.targets + " prioritaires") +
@@ -475,11 +471,19 @@ function transfers() {
     Object.keys(data.plans)
       .map((k) => '<option value="' + k + '">' + km(+k) + "</option>")
       .join("") +
-    "</select><span>Plus proche disponible : " +
+    '</select><label>Trajets <select id="budget"><option value="all">Sans plafond</option><option>10</option><option>25</option><option>50</option></select></label><span>Plus proche disponible · ' +
     p.greedy +
     " stations · " +
     km(p.greedy_m) +
     '</span><button id="export">Exporter le plan ↓</button>';
+  $("budget").value = budget;
+  $("budget").onchange = () => {
+    budget = $("budget").value;
+    move = null;
+    reset();
+    transfers();
+  };
+  $("export").disabled = !n;
   $("radius").value = radius;
   $("radius").onchange = (e) => {
     radius = +e.target.value;
@@ -491,6 +495,8 @@ function transfers() {
     csv(
       p.moves.map((m) => ({
         ...m,
+        rayon_m: radius,
+        budget,
         depart: index[m.src].name,
         arrivee: index[m.dst].name,
       })),
@@ -535,8 +541,9 @@ function transfers() {
       })
       .join("");
   $("note").textContent =
-    "Une seule opération par station. Départ avec au moins 10 vélos, remplissage ≥ 60 % et risque < 10 %. Arrivée avec 0 ou 1 vélo et au moins 3 places. Le calcul maximise les stations desservies puis minimise la distance directe. Aucun trajet routier ni véhicule logistique simulé.";
+    "Une seule opération par station. Risque calculé avec l’arbre de référence. Départ avec au moins 10 vélos, remplissage ≥ 60 % et risque < 10 %. Arrivée avec 0 ou 1 vélo et au moins 3 places. Le calcul maximise les stations desservies puis minimise la distance directe. Aucun trajet routier ni véhicule logistique simulé.";
   $("side").scrollTop = 0;
+  renderScenarios();
   draw();
 }
 function model() {
@@ -548,12 +555,12 @@ function model() {
     card("Pénuries observées", fmt(r.events), "sur la période de test");
   $("tools").innerHTML = "<b>Évaluation chronologique · décembre 2026</b>";
   $("model").innerHTML =
-    '<article class="pad"><h2>Trois méthodes comparées</h2><table><tr><th>Méthode</th><th>Brier ↓</th><th>AP ↑</th><th>Précision</th><th>Rappel</th></tr>' +
+    '<article class="pad"><h2>Quatre méthodes comparées</h2><table><tr><th>Méthode</th><th>Brier ↓</th><th>AP ↑</th><th>Précision</th><th>Rappel</th></tr>' +
     Object.entries(r.scores)
       .map(
         ([k, v]) =>
           "<tr><td>" +
-          { stock: "Stock seul", tree: "Arbre", persistence: "Persistance" }[
+          { boost: "Boosting", stock: "Stock seul", tree: "Arbre", persistence: "Persistance" }[
             k
           ] +
           "</td><td>" +
@@ -567,7 +574,7 @@ function model() {
           "</td></tr>",
       )
       .join("") +
-    '</table><br><p>Le score de Brier mesure l’erreur quadratique des probabilités. AP mesure la précision moyenne sur la courbe précision-rappel. Les deux dernières colonnes utilisent un seuil de 50 %.</p></article><article class="pad"><h2>Que prédit l’arbre ?</h2><p>La probabilité d’observer au plus un vélo environ une heure après le relevé. L’arbre utilise les stocks de vélos, les places libres, les vélos électriques, l’heure et le week-end.</p><br><p>Il classe mieux les risques mais manque davantage de pénuries au seuil choisi. Onze jours en décembre ne suffisent pas à généraliser à toutes les saisons.</p></article>';
+    '</table><br><p>Le score de Brier mesure l’erreur quadratique des probabilités. AP mesure la précision moyenne sur la courbe précision-rappel. Les deux dernières colonnes utilisent un seuil de 50 %.</p></article><article class="pad"><h2>Comment lire le risque ?</h2><p>La probabilité d’observer au plus un vélo environ une heure après le relevé. Les deux modèles utilisent les stocks de vélos, les places libres, les vélos électriques, l’heure et le week-end.</p><br><p>Le boosting combine ' + r.stages + ' petits arbres. L’arbre unique sert de référence pour les transferts. Le sélecteur modifie les alertes et la carte. Onze jours en décembre ne suffisent pas à généraliser à toutes les saisons.</p></article>';
   $("model").insertAdjacentHTML(
     "beforeend",
     '<article class="pad" style="grid-column:1/-1"><h2>Choisir le seuil d’alerte</h2><label>Seuil &nbsp; <input style="accent-color:#007769;vertical-align:middle;width:55%" type="range" min="10" max="90" value="' +
@@ -576,7 +583,7 @@ function model() {
   );
   function tradeoff() {
     threshold = +$("cutoff").value;
-    const { tp, fp, fn } = r.thresholds[threshold];
+    const { tp, fp, fn } = r.diagnostics[algorithm].test[threshold];
     $("value").textContent = threshold + " %";
     $("tradeoff").textContent =
       "Sur le test, " +
@@ -591,6 +598,7 @@ function model() {
   }
   $("cutoff").oninput = tradeoff;
   tradeoff();
+  diagnostics();
   $("note").textContent =
     "Échantillon de relevés distincts espacés de 55 à 65 minutes · Alexperiments / Vélib’ Métropole. Les résultats mesurent la prévision du stock publié, sans information sur les trajets individuels.";
 }
@@ -604,15 +612,29 @@ function render() {
     "État du réseau",
     "Rééquilibrage",
     "Performance du modèle",
+    "Rythmes du réseau",
   ][tab];
   document
     .querySelectorAll("nav button")
     .forEach((b) => b.classList.toggle("on", +b.dataset.tab === tab));
-  $("grid").hidden = tab === 2;
+  $("grid").hidden = tab >= 2;
   $("model").innerHTML = "";
   selected = move = null;
   reset();
-  [network, transfers, model][tab]();
+  [network, transfers, model, historyView][tab]();
+  if (tab === 0 || tab === 2) {
+    $("tools").insertAdjacentHTML("afterbegin", '<select id="algorithm" aria-label="Modèle de risque"><option value="tree">Arbre</option><option value="boost">Boosting</option></select>');
+    $("algorithm").value = algorithm;
+    $("algorithm").onchange = () => {
+      algorithm = $("algorithm").value;
+      data.stations.forEach(s => { s.risk = s[algorithm]; });
+      if (tab === 0) filter();
+      else render();
+    };
+  }
+  document.querySelectorAll("nav button").forEach(b =>
+    b.setAttribute("aria-current", +b.dataset.tab === tab ? "page" : "false"));
+  $("tip").hidden = true;
 }
 document.querySelectorAll("nav button").forEach(
   (b) =>
@@ -635,6 +657,10 @@ async function load() {
       if (!response.ok) throw Error(res.detail || "Erreur API");
       data = res;
     }
+    data.stations.forEach(s => {
+      if (!("tree" in s)) s.tree = s.risk;
+      s.risk = s[algorithm];
+    });
     index = Object.fromEntries(data.stations.map((s) => [s.id, s]));
     active = data.stations.filter((s) => s.risk != null);
     $("stamp").textContent =
