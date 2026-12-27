@@ -118,3 +118,35 @@ class Pipeline(unittest.TestCase):
             6,
         )
         self.assertEqual(int(((risk >= 0.5) & (test.y == 1)).sum()), 1291)
+
+
+class Publication(unittest.TestCase):
+    def test_reject_duplicate_batch_before_write(self):
+        raw = Path("data/snapshot.json").read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            db = connect(Path(tmp) / "test.db")
+            self.addCleanup(db.close)
+            save(db, raw, REF, minimum_active=1000)
+            before = db.total_changes
+            with self.assertRaisesRegex(ValueError, "distinctes"):
+                save(db, json.dumps([json.loads(raw)[0]] * 1001).encode(),
+                     REF, minimum_active=1000)
+            self.assertEqual(db.total_changes, before)
+
+    def test_policy_api(self):
+        with TestClient(app) as client:
+            self.assertEqual(client.get("/api/plan?strategy=unknown").status_code, 422)
+            for strategy, empty, metres in [("distance", 7, 9374), ("empty", 25, 16121)]:
+                plan = client.get("/api/plan?budget=25&strategy=" + strategy).json()
+                self.assertEqual(len(plan["moves"]), 25)
+                self.assertEqual((plan["empty_served"], plan["metres"]), (empty, metres))
+
+    def test_both_policies_on_every_scenario(self):
+        data = read()
+        for cap, plans in data["priority_plans"].items():
+            base = data["plans"] if cap == "all" else data["budgets"][cap]
+            for r, p in plans.items():
+                self.assertEqual(len(p["moves"]), len(base[r]["moves"]))
+                self.assertGreaterEqual(p["empty_served"], base[r]["empty_served"])
+                self.assertGreaterEqual(sum(m["m"] for m in p["moves"]),
+                                        sum(m["m"] for m in base[r]["moves"]))

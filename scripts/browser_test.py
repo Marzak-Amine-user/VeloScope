@@ -59,13 +59,18 @@ def exercise(page, width):
     capture("plan")
     el("#budget").select_option("25")
     expect(el("[data-move]")).to_have_count(25)
+    el("#strategy").select_option("empty")
+    expect(el("#trade")).to_contain_text("25 contre 7")
+    expect(el("[data-move]")).to_have_count(25)
     el('[data-radius="500"]').click()
+    expect(el("#strategy")).to_have_value("empty")
     expect(el("#radius")).to_have_value("500")
     el("[data-move]").first.click()
     expect(el(".focus")).to_have_count(1)
     with page.expect_download() as download:
         el("#export").click()
     assert download.value.suggested_filename == "transferts.csv"
+    assert "empty" in download.value.path().read_text(encoding="utf-8")
     tab(2)
     el("#cost").select_option("5")
     el("#apply").click()

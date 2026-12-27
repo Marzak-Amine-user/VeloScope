@@ -476,11 +476,18 @@ function transfers() {
     Object.keys(data.plans)
       .map((k) => '<option value="' + k + '">' + km(+k) + "</option>")
       .join("") +
-    '</select><label>Trajets <select id="budget"><option value="all">Sans plafond</option><option>10</option><option>25</option><option>50</option></select></label><span>Plus proche disponible · ' +
+    '</select><label>Trajets <select id="budget"><option value="all">Sans plafond</option><option>10</option><option>25</option><option>50</option></select></label><label>Objectif <select id="strategy"><option value="distance">Distance minimale</option><option value="empty">Stations vides en priorité</option></select></label><span>Plus proche disponible · ' +
     p.greedy +
     " stations · " +
     km(p.greedy_m) +
     '</span><button id="export">Exporter le plan ↓</button>';
+  $("strategy").value = strategy;
+  $("strategy").onchange = (event) => {
+    strategy = event.target.value;
+    move = null;
+    reset();
+    transfers();
+  };
   $("budget").value = budget;
   $("budget").onchange = () => {
     budget = $("budget").value;
@@ -502,6 +509,8 @@ function transfers() {
         ...m,
         rayon_m: radius,
         budget,
+        strategie: strategy,
+        stock_destination: index[m.dst].b,
         depart: index[m.src].name,
         arrivee: index[m.dst].name,
       })),

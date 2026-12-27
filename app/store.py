@@ -24,11 +24,13 @@ def connect(path=DB):
     return conn
 
 
-def save(conn, raw, now):
+def save(conn, raw, now, *, minimum_active=0):
     rows = json.loads(raw)
     if not isinstance(rows, list):
         raise ValueError("Format inconnu")
     stations, errors = clean(rows, now)
+    if sum(s["status"] == "Active" for s in stations) < minimum_active:
+        raise ValueError("Trop peu de stations actives distinctes, publication annulée")
     key = hashlib.sha256(raw).hexdigest()
     with conn:
         conn.execute(
@@ -51,10 +53,8 @@ def collect():
                 if raw.startswith(b"\x1f\x8b"):
                     raw = gzip.decompress(raw)
             now = datetime.now(timezone.utc)
-            if len(json.loads(raw)) < 1000:
-                raise ValueError("Export incomplet, publication annulée")
             with closing(connect()) as db:
-                n = save(db, raw, now)
+                n = save(db, raw, now, minimum_active=1000)
             print(now.isoformat(), n, "nouvelles observations", flush=True)
             return
         except (URLError, TimeoutError, ValueError) as err:

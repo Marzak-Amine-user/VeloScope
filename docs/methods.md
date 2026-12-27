@@ -51,11 +51,15 @@ Le coût de validation est le nombre de fausses alertes plus le nombre de pénur
 
 Ces unités représentent une préférence hypothétique. Elles ne constituent ni un coût en euros ni une estimation de perte évitée.
 
+La collecte automatique exige au moins 1 000 stations distinctes actives après validation. Un lot rejeté laisse la dernière collecte intacte. Ce seuil est propre au périmètre parisien.
+
 ## Résoudre un plan sous plafond
 
 Une donneuse dispose d’au moins dix vélos, est remplie à 60 % ou plus et a un risque de référence inférieur à 10 %. Une cible a zéro ou un vélo et au moins trois places. Le stock, les distances et le risque sont figés au départ. Chaque transfert déplace trois vélos. Une station intervient au plus une fois.
 
-Pour n cibles et un plafond k inférieur à n, la matrice ajoute n − k colonnes fictives gratuites. Chaque trajet réel coûte sa distance arrondie en mètres plus un, donc ces colonnes sont utilisées en premier, même si deux stations partagent les mêmes coordonnées. Les autres colonnes fictives coûtent P = (n + 1)(rayon + 2). Une arête hors rayon coûte 2P. Un trajet réalisable supplémentaire économise davantage que toute variation de distance. À nombre de trajets identique, la solution minimise la distance cumulée. La stratégie gloutonne traite les cibles par risque décroissant et prend la donneuse disponible la plus proche.
+Pour n cibles et un plafond k inférieur à n, la matrice ajoute n − k colonnes fictives gratuites. Chaque trajet réel coûte sa distance arrondie en mètres plus un, donc ces colonnes sont utilisées en premier, même si deux stations partagent les mêmes coordonnées. Les autres colonnes fictives coûtent P = (n + 1)(rayon + 2). Une arête hors rayon coûte 2P. Un trajet réalisable supplémentaire économise davantage que toute variation de distance. À nombre de trajets identique, la solution minimise la distance cumulée. Avec `strategy=empty`, une destination ayant encore un vélo coûte W = n × rayon + 1 en plus. Cette somme dépasse toute économie possible en mètres. On porte P à (n + 1)(W + rayon + 2) pour préserver la couverture maximale. À couverture égale, le solveur maximise donc les destinations vides avant de minimiser les mètres. Les distances affichées excluent les pénalités.
+
+La stratégie gloutonne traite les cibles par risque décroissant et prend la donneuse disponible la plus proche.
 
 Le modèle ignore les retours des véhicules, la circulation, la capacité des camions, la météo et la demande non observée. Il ne garantit pas une réduction effective des ruptures. Le simulateur de stock conserve le nombre de places utilisables et ne modifie aucun lot enregistré.
 
@@ -69,6 +73,7 @@ Démarrer le serveur comme indiqué dans le [guide](guide.md). Le site statique 
 | `GET /api/network` | Instantané, stations, modèles portables, diagnostics et 20 scénarios |
 | `GET /api/network?live=true` | Dernier lot local réévalué, sans cache. Erreur 404 si absent |
 | `GET /api/history/48010?limit=48` | Agrégats horaires UTC de la base locale, de 1 à 500 lignes |
+| `GET /api/plan?strategy=empty&budget=25` | Prioriser les stations vides à couverture maximale. `strategy=distance` par défaut. |
 | `GET /api/plan?radius=1240&budget=12` | Plan sur l’archive, rayon de 1 à 10 000 m et plafond facultatif de 0 à 500 trajets |
 | `POST /api/forecast` | Deux risques et chemin de décision de l’arbre pour un relevé hypothétique |
 

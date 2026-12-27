@@ -16,7 +16,7 @@ REF = datetime.fromisoformat("2026-12-25T18:14:00+00:00")
 def normalize(row, now):
     code = str(row["stationcode"]).strip()
     if (
-        not code.isdigit()
+        not code.isascii() or not code.isdigit()
         or not isinstance(row["name"], str)
         or not row["name"].strip()
     ):
@@ -95,14 +95,23 @@ def metres(a, b):
     return round(12742000 * asin(sqrt(h)))
 
 
-def match(distance, limit, budget=None):
-    """Maximise cardinality, then minimise total distance, using dummy columns."""
+def match(distance, limit, budget=None, priority=None):
+    """Maximise coverage, then priority coverage, then minimise metres."""
     n, m = distance.shape
     if budget is not None and budget < 0:
         raise ValueError("Negative trip budget")
-    penalty = (n + 1) * (limit + 2)
+    # One missed priority outweighs the greatest possible distance saving.
+    surcharge = np.zeros((n, 1), dtype=np.int64)
+    weight = 0
+    if priority is not None:
+        flags = np.asarray(priority, dtype=bool)
+        if flags.shape != (n,):
+            raise ValueError("Expected one priority flag per destination")
+        weight = n * limit + 1
+        surcharge = (~flags[:, None]) * weight
+    penalty = (n + 1) * (weight + limit + 2)
     cost = np.full((n, m + n), penalty, dtype=np.int64)
-    cost[:, :m] = np.where(distance <= limit, distance + 1, 2 * penalty)
+    cost[:, :m] = np.where(distance <= limit, distance + 1 + surcharge, 2 * penalty)
     # Free dummy assignments consume n-budget rows before any positive cost.
     # Paid dummies absorb infeasible demand. One costs more than all real trips.
     if budget is not None and budget < n:
@@ -126,8 +135,9 @@ def candidates(stations):
     return demand, supply, dist
 
 
-def plan(demand, supply, dist, limit, budget=None):
-    pairs = match(dist, limit, budget)
+def plan(demand, supply, dist, limit, budget=None, empty_first=False):
+    empty = [s.get("b") == 0 for s in demand]
+    pairs = match(dist, limit, budget, empty if empty_first else None)
     greedy, used = [], set()
     for i in range(len(demand)):
         if len(greedy) == budget:
@@ -143,6 +153,8 @@ def plan(demand, supply, dist, limit, budget=None):
     served = {i for i, _ in pairs}
     isolated = [s["id"] for i, s in enumerate(demand) if not (dist[i] <= limit).any()]
     return dict(
+        empty_served=sum(empty[i] for i in served),
+        empty_total=sum(empty),
         isolated=isolated,
         unserved=[s["id"] for i, s in enumerate(demand) if i not in served],
         targets=len(demand),
@@ -159,16 +171,22 @@ def plan(demand, supply, dist, limit, budget=None):
 def package(rows, now, mode):
     stations, errors = clean(rows, now)
     graph = candidates(stations)
+    radii = (500, 1000, 1500, 2000, 3000)
+    caps = (10, 25, 50)
     return dict(
         time=now.isoformat(),
         mode=mode,
         stations=stations,
         errors=errors,
-        budgets={
-            str(b): {str(k): plan(*graph, k, b) for k in (500, 1000, 1500, 2000, 3000)}
-            for b in (10, 25, 50)
+        priority_plans={
+            str(b or "all"): {str(k): plan(*graph, k, b, True) for k in radii}
+            for b in (*caps, None)
         },
-        plans={str(k): plan(*graph, k) for k in (500, 1000, 1500, 2000, 3000)},
+        budgets={
+            str(b): {str(k): plan(*graph, k, b) for k in radii}
+            for b in caps
+        },
+        plans={str(k): plan(*graph, k) for k in radii},
         models=dict(tree=TREE, boost=BOOST),
         metrics=json.loads(Path("data/results.json").read_text()),
     )

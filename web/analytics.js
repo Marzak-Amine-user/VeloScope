@@ -4,7 +4,9 @@ let budget = "all";
 let algorithm = "tree";
 let layer = "stock";
 
-const scenarios = () => budget === "all" ? data.plans : data.budgets[budget];
+let strategy = "distance";
+const shortest = () => budget === "all" ? data.plans : data.budgets[budget];
+const scenarios = () => strategy === "empty" ? data.priority_plans[budget] : shortest();
 const currentPlan = () => scenarios()[radius];
 const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
 const rate = (n, d) => d ? fmt(100 * n / d) + " %" : "—";
@@ -33,7 +35,13 @@ function alternatives(s) {
 
 function renderScenarios() {
   const p = currentPlan();
+  const base = shortest()[radius], urgent = data.priority_plans[budget][radius];
+  const extra = sum(urgent.moves,"m") - sum(base.moves,"m");
   $("model").innerHTML = `<article class="pad full">
+    <h2>Stations vides desservies · ${p.empty_served} sur ${p.empty_total}</h2>
+    <p id="trade" aria-live="polite">À couverture égale (${p.moves.length} trajets), la priorité aux stations vides
+    en dessert ${urgent.empty_served} contre ${base.empty_served} au plus court.
+    Surplus de distance à vol d’oiseau · ${fmt(extra)} m.</p>
     <h2>Quel rayon choisir ?</h2>
     <div class="scenarios">${Object.entries(scenarios()).map(([r, item]) =>
       `<button data-radius="${r}" aria-pressed="${Number(r) === radius}">

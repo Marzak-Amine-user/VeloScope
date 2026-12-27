@@ -1,6 +1,7 @@
 """HTTP interface to immutable archive scenarios and fresh local collections."""
 
 import json
+from typing import Literal
 from contextlib import closing
 from functools import lru_cache
 from pathlib import Path
@@ -64,13 +65,15 @@ def archive_graph():
 @app.get("/api/plan")
 def simulate(
     radius: int = Query(1500, ge=1, le=10000),
+    strategy: Literal["distance", "empty"] = "distance",
     budget: int | None = Query(None, ge=0, le=500),
 ):
     """Optimiser les transferts de l’archive. Rayon en mètres, budget en trajets."""
     graph = archive_graph()
-    result = plan(*graph, radius, budget)
+    result = plan(*graph, radius, budget, strategy == "empty")
     return dict(
         radius=radius,
+        strategy=strategy,
         budget=budget,
         time=REF.isoformat(),
         metres=sum(m["m"] for m in result["moves"]),

@@ -25,7 +25,9 @@ Sur l’instantané du 25 décembre à 19 h 14, 107 stations ont au plus un vél
 | 2 km | 90 | 97 | 291 |
 | 3 km | 104 | 107 | 321 |
 
-Avec un plafond de 25 trajets et un rayon de 1,5 km, le solveur retient 25 destinations pour **9,37 km** au total. Sans plafond, il en dessert 82 pour **67,85 km**. Sur les 25 stations restantes, 8 n’ont aucune donneuse à portée et 17 sont en concurrence pour les mêmes ressources. La démo recalcule la sélection affichée à partir de 20 plans préoptimisés.
+Avec un plafond de 25 trajets et un rayon de 1,5 km, le solveur retient 25 destinations pour **9,37 km** au total. Sans plafond, il en dessert 82 pour **67,85 km**. Sur les 25 stations restantes, 8 n’ont aucune donneuse à portée et 17 sont en concurrence pour les mêmes ressources. La démo permet de comparer 40 plans préoptimisés.
+
+**Faut-il parcourir 6,75 km de plus pour aider 18 stations vides supplémentaires ?** À 1,5 km et 25 trajets, le plan le plus court dessert 7 stations vides et 18 stations avec un vélo. Avec la priorité aux stations vides, les 25 destinations sont à sec, pour 16,12 km au total. Les deux plans déplacent 75 vélos. Le sélecteur d’objectif met à jour la carte, le bilan et le CSV.
 
 Les trajets ne tiennent pas compte de la circulation, des véhicules disponibles ni des temps de chargement. [Voir la carte des transferts](docs/plan.png).
 
@@ -65,7 +67,7 @@ python -m unittest -v
 
 La chaîne de validation reconstruit les modèles, le graphique et la démo, compare les fichiers générés, exécute les tests Python et construit l’image Docker. Chrome vérifie aussi les parcours sur ordinateur et mobile, notamment l’équivalence des prédictions Python et JavaScript sur toutes les stations exploitables. La publication sur GitHub Pages dépend de ces contrôles.
 
-Le [test d’affectation](tests/test_assignment.py) confronte le solveur SciPy à une recherche exhaustive sur 100 petits problèmes. [400 comparaisons supplémentaires](tests/test_analytics.py) couvrent les plafonds de trajets. La [suite de régression](tests/test_pipeline.py) contrôle notamment les doublons SQL, les stations indisponibles et la fidélité du modèle exporté.
+Le [test d’affectation](tests/test_assignment.py) confronte le solveur SciPy à une recherche exhaustive sur 100 petits problèmes. [400 comparaisons supplémentaires](tests/test_analytics.py) couvrent les plafonds de trajets. Le mode prioritaire est comparé à 500 autres problèmes résolus par énumération. La [suite de régression](tests/test_pipeline.py) contrôle notamment les doublons SQL, les stations indisponibles et la fidélité du modèle exporté.
 
 ---
 

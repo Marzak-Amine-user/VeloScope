@@ -33,3 +33,28 @@ class Assignment(unittest.TestCase):
                         objective(solution, distances),
                         min(brute_force(distances, radius)),
                     )
+
+    def test_priority_against_enumeration(self):
+        rng = np.random.default_rng(2026)
+        for _ in range(500):
+            n, m = map(int, rng.integers(0, 5, 2))
+            d = rng.integers(0, 10, (n, m))
+            radius, cap = map(int, rng.integers(0, 7, 2))
+            urgent = rng.integers(0, 2, n).tolist()
+
+            def rank(pairs):
+                return (-len(pairs), -sum(urgent[i] for i, _ in pairs),
+                        sum(d[i, j] for i, j in pairs))
+
+            best = (0, 0, 0)
+            for cols in product(range(-1, m), repeat=n):
+                pairs = [(i, j) for i, j in enumerate(cols) if j >= 0]
+                if len(pairs) > cap or len(set(cols) - {-1}) != len(pairs):
+                    continue
+                if all(d[i, j] <= radius for i, j in pairs):
+                    best = min(best, rank(pairs))
+            self.assertEqual(rank(match(d, radius, cap, urgent)), best)
+
+    def test_incomplete_priority(self):
+        with self.assertRaises(ValueError):
+            match(np.zeros((2, 1)), 10, priority=[True])
